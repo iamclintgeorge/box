@@ -11,21 +11,20 @@ app_license = "mit"
 # required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "frappe_box_app",
-# 		"logo": "/assets/frappe_box_app/logo.png",
-# 		"title": "Frappe Box",
-# 		"route": "/frappe_box_app",
-# 		"has_permission": "frappe_box_app.api.permission.has_app_permission"
-# 	}
-# ]
+add_to_apps_screen = [
+	{
+		"name": "frappe_box_app",
+		"logo": "/assets/frappe_box_app/images/frappe-box-logo.png",
+		"title": "Frappe Box",
+		"route": "/desk/box-dashboard",
+	}
+]
 
 # Includes in <head>
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/frappe_box_app/css/frappe_box_app.css"
+app_include_css = "box_pages.bundle.css"
 # app_include_js = "/assets/frappe_box_app/js/frappe_box_app.js"
 
 # include js, css files in header of web template

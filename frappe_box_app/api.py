@@ -3,6 +3,7 @@ from frappe.utils.password import check_password
 
 from frappe_box_app import api_keys, box_identity, wifi_networks
 from frappe_box_app import box_info as box_info_module
+from frappe_box_app import remote_access as remote_access_module
 from frappe_box_app import system_stats as system_stats_module
 
 
@@ -41,7 +42,7 @@ def system_stats():
 
 @frappe.whitelist()
 def list_wifi_networks():
-	return {"networks": wifi_networks.list_networks()}
+	return {"networks": wifi_networks.list_networks(), "connected": wifi_networks.connected_ssid()}
 
 
 @frappe.whitelist()
@@ -54,6 +55,24 @@ def add_wifi_network(ssid: str, password: str):
 def remove_wifi_network(ssid: str):
 	wifi_networks.remove_network(ssid)
 	return {"status": "ok"}
+
+
+@frappe.whitelist()
+def remote_access_status():
+	return remote_access_module.status()
+
+
+@frappe.whitelist()
+def set_remote_access_enabled(enabled: bool):
+	if enabled:
+		return remote_access_module.enable()
+	remote_access_module.disable()
+	return remote_access_module.status()
+
+
+@frappe.whitelist()
+def set_remote_access_custom_domain(domain: str | None = None):
+	return remote_access_module.set_custom_domain(domain or None)
 
 
 @frappe.whitelist()

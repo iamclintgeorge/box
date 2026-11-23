@@ -7,7 +7,15 @@
   "box_name",
   "serial_number",
   "provisioning_complete",
-  "provisioned_on"
+  "provisioned_on",
+  "relay_token",
+  "relay_subdomain",
+  "relay_tunnel_address",
+  "relay_address",
+  "relay_public_key",
+  "relay_endpoint",
+  "custom_domain",
+  "custom_domain_status"
  ],
  "fields": [
   {
@@ -30,11 +38,63 @@
    "fieldtype": "Datetime",
    "label": "Provisioned On",
    "read_only": 1
+  },
+  {
+   "description": "This box's API token with the Remote Access relay (Phase 14), issued once at registration and cached so re-enabling doesn't re-register.",
+   "fieldname": "relay_token",
+   "fieldtype": "Password",
+   "label": "Relay Token"
+  },
+  {
+   "fieldname": "relay_subdomain",
+   "fieldtype": "Data",
+   "label": "Relay Subdomain",
+   "read_only": 1
+  },
+  {
+   "description": "This box's address inside the relay's WireGuard network.",
+   "fieldname": "relay_tunnel_address",
+   "fieldtype": "Data",
+   "label": "Relay Tunnel Address",
+   "read_only": 1
+  },
+  {
+   "fieldname": "relay_address",
+   "fieldtype": "Data",
+   "label": "Relay Address",
+   "read_only": 1
+  },
+  {
+   "fieldname": "relay_public_key",
+   "fieldtype": "Data",
+   "label": "Relay Public Key",
+   "read_only": 1
+  },
+  {
+   "description": "The relay's WireGuard endpoint (host:port).",
+   "fieldname": "relay_endpoint",
+   "fieldtype": "Data",
+   "label": "Relay Endpoint",
+   "read_only": 1
+  },
+  {
+   "description": "Customer-set domain (Phase 14), CNAMEd to relay_subdomain. Cleared to unset.",
+   "fieldname": "custom_domain",
+   "fieldtype": "Data",
+   "label": "Custom Domain"
+  },
+  {
+   "default": "none",
+   "fieldname": "custom_domain_status",
+   "fieldtype": "Select",
+   "label": "Custom Domain Status",
+   "options": "none\npending\nlive\nfailed",
+   "read_only": 1
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-08-20 00:00:00.000000",
+ "modified": "2026-11-13 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Box",
  "name": "Frappe Box Settings",
