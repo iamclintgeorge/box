@@ -1,5 +1,3 @@
-// Box identity, saved WiFi networks (Flutter's Phase 7) and remote access, from Desk instead of the phone.
-// Scoped so its helpers don't collide with box_dashboard.js; Desk evaluates page scripts globally.
 (() => {
 	frappe.pages["box-settings"].on_page_load = function (wrapper) {
 		new BoxSettings(wrapper);
@@ -266,7 +264,6 @@
 		return frappe.utils.escape_html(text ?? "");
 	}
 
-	// `silent` loads report failure inline (retry) rather than as a dialog.
 	function call(method, args, { silent = false } = {}) {
 		return frappe.call({ method, args, silent }).then((r) => r.message);
 	}

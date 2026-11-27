@@ -41,10 +41,6 @@ class TestBoxInfo(IntegrationTestCase):
 		self.assertTrue(info["ip_address"])
 
 	def test_provisioning_complete_reflects_frappes_own_setup_state(self):
-		"""Reads `frappe.is_setup_complete()` directly rather than our own
-		DocType flag, which only the `setup_wizard_success` hook writes and
-		which Frappe skips calling whenever `is_setup_complete()` is already
-		true — leaving that flag stuck permanently wrong on such a site."""
 		with patch.object(frappe, "is_setup_complete", return_value=True):
 			info = box_info()
 

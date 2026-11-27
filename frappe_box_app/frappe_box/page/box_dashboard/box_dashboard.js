@@ -1,6 +1,3 @@
-// Live CPU temperature, memory and storage, mirroring the Flutter app's dashboard
-// (specs/phase-6-sign-in-and-dashboard.md) for whoever is on Desk instead.
-// Scoped so its helpers don't collide with box_settings.js; Desk evaluates page scripts globally.
 (() => {
 	frappe.pages["box-dashboard"].on_page_load = function (wrapper) {
 		new BoxDashboard(wrapper);

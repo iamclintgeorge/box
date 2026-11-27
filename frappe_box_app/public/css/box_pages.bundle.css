@@ -1,4 +1,3 @@
-/* Box Dashboard and Box Settings: frappe-ui semantic tokens, so both pages follow dark mode. */
 
 .fb-page {
 	position: relative;
@@ -50,7 +49,6 @@
 	border-radius: 12px;
 }
 
-/* Dividers only between list rows; the hero and tile cards have no inner rules. */
 .fb-card > .fb-row + .fb-row {
 	border-top: 1px solid var(--outline-gray-1);
 }
@@ -222,7 +220,6 @@
 	background: var(--surface-base);
 }
 
-/* frappe-ui Button, size sm: 28px tall, 8px side padding; gray subtle and ghost. */
 .fb-btn {
 	display: inline-flex;
 	align-items: center;

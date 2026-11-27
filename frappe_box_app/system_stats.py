@@ -1,5 +1,3 @@
-"""Reads the box's own health for the Flutter app's dashboard (Phase 6)."""
-
 from __future__ import annotations
 
 import shutil

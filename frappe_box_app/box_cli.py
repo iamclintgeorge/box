@@ -1,5 +1,3 @@
-"""Runs the box daemon's sudo-scoped command-line tools (`/usr/local/bin/frappe-box-*`)."""
-
 from __future__ import annotations
 
 import subprocess
@@ -9,7 +7,7 @@ from frappe import _
 
 
 class BoxServiceUnavailable(frappe.ValidationError):
-	"""A handled error, so Desk shows it inline instead of a server-error traceback dialog."""
+	"""A ValidationError so Desk shows it inline instead of a traceback dialog."""
 
 
 def run(cli_path: str, *args: str) -> subprocess.CompletedProcess:

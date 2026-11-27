@@ -21,8 +21,6 @@ class TestPing(IntegrationTestCase):
 		self.assertIsInstance(response["provisioning_complete"], bool)
 
 	def test_ping_reports_complete_once_frappes_own_setup_wizard_has(self):
-		"""Tracks `frappe.is_setup_complete()` directly, not our own DocType
-		flag, so it can't drift out of sync with it."""
 		with patch.object(frappe, "is_setup_complete", return_value=True):
 			response = ping()
 

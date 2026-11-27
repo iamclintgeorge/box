@@ -1,5 +1,3 @@
-"""Issues the API key pair the Flutter app authenticates with from Phase 6 on."""
-
 from __future__ import annotations
 
 import frappe
@@ -7,14 +5,7 @@ from frappe.utils.password import get_decrypted_password, set_encrypted_password
 
 
 def get_or_create(user: str) -> dict:
-	"""Returns [user]'s API key pair, generating one on first call.
-
-	Idempotent: reuses both the key and the secret if already set, so a
-	repeated call (e.g. re-pairing over BLE) doesn't invalidate a
-	previously issued pair. Sets the two fields directly rather than
-	loading and saving the full User document, to avoid unrelated save
-	side effects (global search indexing, notification sync, ...).
-	"""
+	"""Idempotent so re-pairing never revokes an issued key; writes fields directly to skip User save side effects."""
 	api_key = frappe.db.get_value("User", user, "api_key")
 	if not api_key:
 		api_key = frappe.generate_hash(length=15)

@@ -1,8 +1,3 @@
-"""HTTP client for the Remote Access relay's registration API (Phase 14,
-`box-scripts/relay/`). Its base URL differs per environment, so it's read
-from `site_config.json`'s `frappe_box_relay_url` rather than hardcoded.
-"""
-
 from __future__ import annotations
 
 import frappe
@@ -10,15 +5,11 @@ import requests
 
 
 def register(public_key: str) -> dict:
-	"""Returns `{token, subdomain, address, relay_address, relay_public_key,
-	endpoint}`. The relay is idempotent for the same key, so a retry after a
-	failed save here is safe."""
+	"""The relay is idempotent per key, so retrying is safe."""
 	return _post("/register", {"box_name": _box_name(), "public_key": public_key})
 
 
 def set_custom_domain(token: str, domain: str | None) -> dict:
-	"""Returns `{"status": "pending"}` once issuance has started, or
-	`{"status": "none"}` when `domain` is None."""
 	return _post("/domains", {"domain": domain}, token=token)
 
 

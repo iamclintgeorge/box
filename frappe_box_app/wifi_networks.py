@@ -1,9 +1,3 @@
-"""Proxies saved-WiFi-network management to the box daemon's local command
-surface (`box-scripts/bin/frappe-box-wifi-networks`), reached via a narrowly
-scoped sudoers rule since the daemon's config lives outside what the Frappe
-worker's own OS user can write.
-"""
-
 from __future__ import annotations
 
 import json
@@ -22,7 +16,6 @@ def list_networks() -> list[str]:
 
 
 def connected_ssid() -> str | None:
-	"""The network the box is on right now, from systemd-networkd (readable without sudo)."""
 	for interface in sorted(path.parent.name for path in _NET_PATH.glob("*/wireless")):
 		try:
 			status = json.loads(_networkctl_status(interface))
