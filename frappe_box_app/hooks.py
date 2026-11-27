@@ -16,4 +16,6 @@ add_to_apps_screen = [
 
 app_include_css = "box_pages.bundle.css"
 
+after_install = "frappe_box_app.install.set_default_favicon"
+
 setup_wizard_success = ["frappe_box_app.setup.on_setup_wizard_success"]
