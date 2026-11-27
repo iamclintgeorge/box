@@ -5,9 +5,8 @@ from `site_config.json`'s `frappe_box_relay_url` rather than hardcoded.
 
 from __future__ import annotations
 
-import requests
-
 import frappe
+import requests
 
 
 def register(public_key: str) -> dict:

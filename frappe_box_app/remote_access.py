@@ -16,7 +16,9 @@ import frappe
 from frappe_box_app import box_cli, relay_client
 
 _CLI_PATH = "/usr/local/bin/frappe-box-remote-access"
-_HOSTNAME_RE = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$")
+_HOSTNAME_RE = re.compile(
+	r"^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+)
 _REGISTRATION_FIELDS = {
 	"subdomain": "relay_subdomain",
 	"address": "relay_tunnel_address",
