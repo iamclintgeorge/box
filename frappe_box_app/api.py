@@ -7,7 +7,7 @@ from frappe_box_app import remote_access as remote_access_module
 from frappe_box_app import system_stats as system_stats_module
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep
 def ping():
 	return {
 		"status": "ok",
@@ -16,7 +16,7 @@ def ping():
 	}
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
 def pair(password: str, box_name: str, serial_number: str):
 	"""Loopback-only (nginx-restricted); `check_password` is the gate since no session exists yet."""
 	check_password("Administrator", password)

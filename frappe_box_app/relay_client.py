@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import frappe
 import requests
+from frappe import _
 
 
 def register(public_key: str) -> dict:
@@ -20,7 +21,7 @@ def _box_name() -> str:
 def _base_url() -> str:
 	base_url = frappe.conf.get("frappe_box_relay_url")
 	if not base_url:
-		frappe.throw("frappe_box_relay_url is not set in site_config.json.")
+		frappe.throw(_("frappe_box_relay_url is not set in site_config.json."))
 	return base_url
 
 
