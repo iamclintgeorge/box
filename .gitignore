@@ -51,7 +51,7 @@ jspm_packages/
 # Helix Editor
 .helix/
 
-# Aider AI Chat
+# Agentic
 .aider*
 CLAUDE.md
 specs/
