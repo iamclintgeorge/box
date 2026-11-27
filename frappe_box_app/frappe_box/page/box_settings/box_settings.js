@@ -7,7 +7,11 @@
 
 	class BoxSettings {
 		constructor(wrapper) {
-			this.page = frappe.ui.make_app_page({ parent: wrapper, title: __("Box Settings"), single_column: true });
+			this.page = frappe.ui.make_app_page({
+				parent: wrapper,
+				title: __("Box Settings"),
+				single_column: true,
+			});
 			const $content = $(`<div class="fb-page"><div class="fb-content"></div></div>`)
 				.appendTo(this.page.body)
 				.find(".fb-content");
@@ -27,25 +31,47 @@
 		}
 
 		async load_wifi() {
-			const add = `<button class="fb-btn fb-add-network">${frappe.utils.icon("plus", "sm")}${__("Add network")}</button>`;
+			const add = `<button class="fb-btn fb-add-network">${frappe.utils.icon(
+				"plus",
+				"sm"
+			)}${__("Add network")}</button>`;
 			this.$wifi.html(section(__("WiFi networks"), skeleton_rows(2), add));
 			try {
-				const { networks, connected } = await call("frappe_box_app.api.list_wifi_networks", {}, { silent: true });
+				const { networks, connected } = await call(
+					"frappe_box_app.api.list_wifi_networks",
+					{},
+					{ silent: true }
+				);
 				this.$wifi.html(section(__("WiFi networks"), wifi_rows(networks, connected), add));
 			} catch (error) {
-				this.$wifi.html(section(__("WiFi networks"), retry_html(__("Couldn't reach the box's WiFi service.")), add));
+				this.$wifi.html(
+					section(
+						__("WiFi networks"),
+						retry_html(__("Couldn't reach the box's WiFi service.")),
+						add
+					)
+				);
 				this.$wifi.find(".fb-retry").on("click", () => this.load_wifi());
 			}
 			this.$wifi.find(".fb-add-network").on("click", () => this.add_network());
-			this.$wifi.find(".fb-forget").on("click", (event) => this.forget($(event.currentTarget).attr("data-ssid")));
+			this.$wifi
+				.find(".fb-forget")
+				.on("click", (event) => this.forget($(event.currentTarget).attr("data-ssid")));
 		}
 
 		async load_remote() {
 			this.$remote.html(section(__("Remote access"), skeleton_rows(1)));
 			try {
-				this.show_remote(await call("frappe_box_app.api.remote_access_status", {}, { silent: true }));
+				this.show_remote(
+					await call("frappe_box_app.api.remote_access_status", {}, { silent: true })
+				);
 			} catch (error) {
-				this.$remote.html(section(__("Remote access"), retry_html(__("Couldn't reach the box's remote access service."))));
+				this.$remote.html(
+					section(
+						__("Remote access"),
+						retry_html(__("Couldn't reach the box's remote access service."))
+					)
+				);
 				this.$remote.find(".fb-retry").on("click", () => this.load_remote());
 			}
 		}
@@ -53,7 +79,11 @@
 		show_remote(status) {
 			this.$remote.html(section(__("Remote access"), remote_rows(status)));
 			bind_copy(this.$remote);
-			this.$remote.find(".fb-switch").on("click", () => this.update_remote("set_remote_access_enabled", { enabled: !status.enabled }));
+			this.$remote
+				.find(".fb-switch")
+				.on("click", () =>
+					this.update_remote("set_remote_access_enabled", { enabled: !status.enabled })
+				);
 			this.$remote.find(".fb-save-domain").on("click", () => {
 				const domain = this.$remote.find(".fb-input").val().trim();
 				this.update_remote("set_remote_access_custom_domain", { domain: domain || null });
@@ -66,10 +96,13 @@
 		}
 
 		forget(ssid) {
-			frappe.confirm(__("Forget {0}? The box won't rejoin it automatically.", [esc(ssid)]), async () => {
-				await call("frappe_box_app.api.remove_wifi_network", { ssid });
-				this.load_wifi();
-			});
+			frappe.confirm(
+				__("Forget {0}? The box won't rejoin it automatically.", [esc(ssid)]),
+				async () => {
+					await call("frappe_box_app.api.remove_wifi_network", { ssid });
+					this.load_wifi();
+				}
+			);
 		}
 
 		add_network() {
@@ -77,7 +110,12 @@
 				title: __("Add network"),
 				fields: [
 					{ fieldname: "ssid", label: __("Network name"), fieldtype: "Data", reqd: 1 },
-					{ fieldname: "password", label: __("Password"), fieldtype: "Password", reqd: 1 },
+					{
+						fieldname: "password",
+						label: __("Password"),
+						fieldtype: "Password",
+						reqd: 1,
+					},
 				],
 				primary_action_label: __("Add"),
 				primary_action: async (values) => {
@@ -96,10 +134,17 @@
 			: badge_html(__("Not provisioned"));
 		const ssh = `ssh <user>@${info.ip_address}`;
 		return [
-			row(__("Name"), `<span class="fb-row__value">${esc(info.box_name || "—")}</span>${badge}`),
+			row(
+				__("Name"),
+				`<span class="fb-row__value">${esc(info.box_name || "—")}</span>${badge}`
+			),
 			row(__("Serial number"), value(info.serial_number || "—")),
 			row(__("IP address"), value(info.ip_address)),
-			row(__("SSH"), `<code class="fb-code">${esc(ssh)}</code>${copy_button(ssh)}`, __("Sign in to the box from a terminal on the same network.")),
+			row(
+				__("SSH"),
+				`<code class="fb-code">${esc(ssh)}</code>${copy_button(ssh)}`,
+				__("Sign in to the box from a terminal on the same network.")
+			),
 		].join("");
 	}
 
@@ -115,7 +160,9 @@
 				<div class="fb-row__label"><div class="fb-row__title">${esc(ssid)}</div></div>
 				${is_connected ? badge_html(__("Connected"), "green") : ""}
 				<div class="dropdown">
-					<button class="fb-btn fb-btn--ghost fb-btn--icon" data-toggle="dropdown" aria-label="${__("More options")}">
+					<button class="fb-btn fb-btn--ghost fb-btn--icon" data-toggle="dropdown" aria-label="${__(
+						"More options"
+					)}">
 						${frappe.utils.icon("ellipsis", "sm")}
 					</button>
 					<div class="dropdown-menu dropdown-menu-right">
@@ -126,7 +173,9 @@
 	}
 
 	function remote_rows(status) {
-		const toggle = `<button class="fb-switch" role="switch" aria-checked="${status.enabled ? "true" : "false"}" aria-label="${__("Remote access")}"></button>`;
+		const toggle = `<button class="fb-switch" role="switch" aria-checked="${
+			status.enabled ? "true" : "false"
+		}" aria-label="${__("Remote access")}"></button>`;
 		const rows = [row(__("Reach your box from anywhere"), toggle, remote_description(status))];
 		if (status.enabled) {
 			rows.push(row(__("Address"), value(status.subdomain) + copy_button(status.subdomain)));
@@ -149,9 +198,15 @@
 		}[status.custom_domain_status];
 		const title = `${__("Custom domain")}${domain_badge || ""}`;
 		const control = `
-			<input class="fb-input" aria-label="${__("Custom domain")}" placeholder="box.example.com" value="${esc(status.custom_domain || "")}">
+			<input class="fb-input" aria-label="${__(
+				"Custom domain"
+			)}" placeholder="box.example.com" value="${esc(status.custom_domain || "")}">
 			<button class="fb-btn fb-save-domain">${__("Save")}</button>`;
-		return row(title, control, __("Add a CNAME record pointing to {0}.", [esc(status.subdomain)]));
+		return row(
+			title,
+			control,
+			__("Add a CNAME record pointing to {0}.", [esc(status.subdomain)])
+		);
 	}
 
 	function section(title, body, action = "") {
@@ -172,20 +227,31 @@
 	}
 
 	function skeleton_rows(count) {
-		const bone = (width) => `<span class="fb-skeleton" style="width:${width};height:12px"></span>`;
-		return `<div class="fb-row"><div class="fb-row__label">${bone("30%")}</div>${bone("18%")}</div>`.repeat(count);
+		const bone = (width) =>
+			`<span class="fb-skeleton" style="width:${width};height:12px"></span>`;
+		return `<div class="fb-row"><div class="fb-row__label">${bone("30%")}</div>${bone(
+			"18%"
+		)}</div>`.repeat(count);
 	}
 
 	function retry_html(message) {
-		return `<div class="fb-empty"><div>${message}</div><button class="fb-btn fb-retry">${__("Retry")}</button></div>`;
+		return `<div class="fb-empty"><div>${message}</div><button class="fb-btn fb-retry">${__(
+			"Retry"
+		)}</button></div>`;
 	}
 
 	function copy_button(text) {
-		return `<button class="fb-btn fb-btn--ghost fb-btn--icon fb-copy" data-copy="${esc(text)}" aria-label="${__("Copy")}">${frappe.utils.icon("copy", "sm")}</button>`;
+		return `<button class="fb-btn fb-btn--ghost fb-btn--icon fb-copy" data-copy="${esc(
+			text
+		)}" aria-label="${__("Copy")}">${frappe.utils.icon("copy", "sm")}</button>`;
 	}
 
 	function bind_copy($section) {
-		$section.find(".fb-copy").on("click", (event) => frappe.utils.copy_to_clipboard($(event.currentTarget).attr("data-copy")));
+		$section
+			.find(".fb-copy")
+			.on("click", (event) =>
+				frappe.utils.copy_to_clipboard($(event.currentTarget).attr("data-copy"))
+			);
 	}
 
 	function value(text) {
