@@ -80,7 +80,9 @@ class TestRemoteAccessStatus(IntegrationTestCase):
 class TestSetRemoteAccessEnabled(IntegrationTestCase):
 	def test_first_enable_registers_the_box_public_key_and_brings_up_the_tunnel(self):
 		with (
-			patch("frappe_box_app.remote_access.relay_client.register", return_value=_REGISTRATION) as mock_register,
+			patch(
+				"frappe_box_app.remote_access.relay_client.register", return_value=_REGISTRATION
+			) as mock_register,
 			_patch_cli() as mock_run,
 		):
 			result = set_remote_access_enabled(True)
@@ -88,15 +90,23 @@ class TestSetRemoteAccessEnabled(IntegrationTestCase):
 		mock_register.assert_called_once_with(_BOX_PUBLIC_KEY)
 		mock_run.assert_any_call(
 			[
-				"sudo", "-n", _CLI_PATH, "enable",
-				"10.88.0.2", "10.88.0.1", _REGISTRATION["relay_public_key"], "relay.example.com:51820",
+				"sudo",
+				"-n",
+				_CLI_PATH,
+				"enable",
+				"10.88.0.2",
+				"10.88.0.1",
+				_REGISTRATION["relay_public_key"],
+				"relay.example.com:51820",
 			],
 			check=True,
 			capture_output=True,
 			text=True,
 		)
 		self.assertEqual(result["subdomain"], _REGISTRATION["subdomain"])
-		self.assertEqual(frappe.db.get_single_value("Frappe Box Settings", "relay_tunnel_address"), "10.88.0.2")
+		self.assertEqual(
+			frappe.db.get_single_value("Frappe Box Settings", "relay_tunnel_address"), "10.88.0.2"
+		)
 
 	def test_later_enables_reuse_the_cached_registration(self):
 		_seed_registration()
@@ -113,7 +123,9 @@ class TestSetRemoteAccessEnabled(IntegrationTestCase):
 			result = set_remote_access_enabled(False)
 
 		self.assertFalse(result["enabled"])
-		mock_run.assert_any_call(["sudo", "-n", _CLI_PATH, "disable"], check=True, capture_output=True, text=True)
+		mock_run.assert_any_call(
+			["sudo", "-n", _CLI_PATH, "disable"], check=True, capture_output=True, text=True
+		)
 
 	def test_string_booleans_from_desk_are_understood(self):
 		# frappe.call sends JS booleans as "true"/"false"; cint("true") is 0.

@@ -9,8 +9,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from frappe_box_app import wifi_networks
-from frappe_box_app.box_cli import BoxServiceUnavailable
 from frappe_box_app.api import add_wifi_network, list_wifi_networks, remove_wifi_network
+from frappe_box_app.box_cli import BoxServiceUnavailable
 
 _CLI_PATH = "/usr/local/bin/frappe-box-wifi-networks"
 
