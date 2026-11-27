@@ -1,10 +1,3 @@
-"""Writes this box's hardware identity into Frappe Box Settings.
-
-Sourced from the BLE daemon's own hardware read (box-scripts' identity.py)
-and passed in at pairing time (see api.pair) — this backend has no reason to
-independently shell out to /sys/class/dmi/id/product_serial itself.
-"""
-
 from __future__ import annotations
 
 import frappe

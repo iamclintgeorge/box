@@ -9,7 +9,6 @@ from frappe_box_app import system_stats as system_stats_module
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def ping():
-	"""Confirms the box is reachable on the LAN, before an admin user exists."""
 	return {
 		"status": "ok",
 		"box_name": frappe.db.get_single_value("Frappe Box Settings", "box_name"),
@@ -19,16 +18,7 @@ def ping():
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def pair(password: str, box_name: str, serial_number: str):
-	"""The BLE pairing exchange (Phase 9): the daemon calls this over
-	loopback only (see box-scripts' nginx config, which denies this path to
-	anything but 127.0.0.1) once the phone has written its claimed password
-	over a bonded BLE link and the daemon has read back its own hardware
-	identity.
-
-	`allow_guest=True` because no session exists yet at this point in the
-	flow; the real gate is `check_password`, which raises
-	`frappe.AuthenticationError` on a wrong password.
-	"""
+	"""Loopback-only (nginx-restricted); `check_password` is the gate since no session exists yet."""
 	check_password("Administrator", password)
 	box_identity.sync(box_name, serial_number)
 	return {**api_keys.get_or_create("Administrator"), "box_name": box_name, "serial_number": serial_number}
@@ -36,7 +26,6 @@ def pair(password: str, box_name: str, serial_number: str):
 
 @frappe.whitelist()
 def system_stats():
-	"""CPU temperature, memory, and storage usage for the dashboard."""
 	return system_stats_module.collect()
 
 
@@ -77,7 +66,6 @@ def set_remote_access_custom_domain(domain: str | None = None):
 
 @frappe.whitelist()
 def box_info():
-	"""Box identity, network, and provisioning info for the Desk settings page."""
 	settings = frappe.get_single("Frappe Box Settings")
 	return {
 		"box_name": settings.box_name,

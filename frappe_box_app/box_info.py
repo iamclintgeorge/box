@@ -1,5 +1,3 @@
-"""Box identity + network info for the Desk settings page."""
-
 from __future__ import annotations
 
 import socket
@@ -10,12 +8,7 @@ def collect() -> dict:
 
 
 def _ip_address() -> str:
-	"""The box's LAN IP — what the settings page shows for SSH access.
-
-	A UDP "connect" never actually sends a packet; the kernel just picks
-	the interface it would route through, which resolves correctly even
-	on the box's internet-less LAN.
-	"""
+	"""A UDP connect sends no packet; it only resolves the outbound interface, so it works offline."""
 	sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 	try:
 		sock.connect(("10.255.255.255", 1))

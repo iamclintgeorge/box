@@ -1,10 +1,3 @@
-"""Orchestrates Remote Access (Phase 14): registers the box's WireGuard
-public key with the relay once (caching the answer in `Frappe Box
-Settings`), then proxies enable/disable/status to the box daemon's local
-command surface (`bin/frappe-box-remote-access`), the same narrowly-scoped
-sudoers pattern `wifi_networks.py` uses.
-"""
-
 from __future__ import annotations
 
 import json

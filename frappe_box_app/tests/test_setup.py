@@ -29,9 +29,6 @@ class TestOnSetupWizardSuccess(IntegrationTestCase):
 		)
 
 	def test_concurrent_calls_resolve_to_exactly_one_success(self):
-		"""Simulates two `setup_wizard_success` calls racing on separate DB
-		connections (e.g. a retried webhook) to confirm the filelock in
-		`on_setup_wizard_success` serializes them instead of both winning."""
 		site = frappe.local.site
 		sites_path = frappe.local.sites_path
 		ready = threading.Barrier(2, timeout=5)

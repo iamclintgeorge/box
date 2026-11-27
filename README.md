@@ -1,40 +1,157 @@
-### Frappe Box
+<p align="center">
+  <img src="frappe_box_app/public/images/frappe-box-logo.png" alt="Frappe Box" height="72">
+</p>
 
-Frappe Application for provisioning Frappe Box
+<h1 align="center">Frappe Box</h1>
 
-### Installation
+<p align="center">
+  <strong>Provision and manage a Frappe Box device from Desk</strong>
+</p>
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
+<p align="center">
+  <img src="https://img.shields.io/badge/python-%3E=_3.14-green.svg" alt="Python >= 3.14">
+  <img src="https://img.shields.io/badge/frappe-v16-blue.svg" alt="Frappe v16">
+  <a href="https://github.com/iamclintgeorge/box/actions/workflows/ci.yml">
+    <img src="https://github.com/iamclintgeorge/box/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+  <img src="https://img.shields.io/badge/license-MIT-lightgrey.svg" alt="License: MIT">
+</p>
+
+Frappe Box (v0.1) is the Frappe app that runs on a Frappe Box device. It pairs the box with its companion setup flow, marks the box provisioned when the site's setup wizard finishes, and gives the owner a Desk workspace to watch system health, manage Wi-Fi, and turn on remote access.
+
+## Key Features
+
+- **Box Dashboard**: box name, provisioning status, and live CPU temperature, memory, and storage readings that refresh every 5 seconds
+- **Box Settings**: box identity (name, serial number, IP address, ready-to-copy SSH command), saved Wi-Fi networks, and remote access
+- **Wi-Fi management**: list saved networks, see which one is connected, add a network, or forget one
+- **Remote access**: reach the box from anywhere through an encrypted relay, with an optional custom domain (CNAME) and verification status
+- **Pairing**: a loopback-only endpoint that records the box identity and issues API credentials for the `Administrator` user
+- **Provisioning tracking**: completing the Frappe setup wizard marks the box provisioned and stamps `provisioned_on` exactly once
+
+## Requirements
+
+- Frappe v16 (`>=16.0.0,<17.0.0`)
+- Python 3.14+
+- Node.js 24 (to build assets)
+- For the device features, the Frappe Box OS image, which provides:
+  - `/usr/local/bin/frappe-box-wifi-networks` (`list`, `add`, `remove`)
+  - `/usr/local/bin/frappe-box-remote-access` (`enable`, `disable`, `status`, `public-key`)
+  - passwordless `sudo` for the site user to run both helpers
+  - `systemd-networkd` (`networkctl`) for the connected SSID and `/sys/class/thermal` for CPU temperature
+
+On a regular development machine the app installs and the Desk pages load, but the Wi-Fi and remote access sections show a "Couldn't reach the box's … service" message because the helpers above are missing.
+
+## Installation
+
+Install the app on a site with the [bench](https://github.com/frappe/bench) CLI:
 
 ```bash
 cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch develop
-bench install-app frappe_box_app
+bench get-app https://github.com/iamclintgeorge/box --branch develop
+bench --site <your-site> install-app frappe_box_app
+bench build --app frappe_box_app
 ```
 
-### Contributing
+## Usage
 
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
+Open Desk and pick **Frappe Box** from the apps screen, or go straight to a page:
+
+| Page | Route | Purpose |
+|---|---|---|
+| Box Dashboard | `/desk/frappe-box/box-dashboard` | Box name, provisioning badge, live system readings |
+| Box Settings | `/desk/frappe-box/box-settings` | Box identity, Wi-Fi networks, remote access, custom domain |
+
+For a local site such as `site2.localhost`, the dashboard is at <http://site2.localhost:8000/desk/frappe-box/box-dashboard>.
+
+## Configuration
+
+Box state lives in the **Frappe Box Settings** single DocType:
+
+| Field | Set by |
+|---|---|
+| `box_name`, `serial_number` | `pair` |
+| `provisioning_complete`, `provisioned_on` | Setup wizard completion (`setup_wizard_success` hook) |
+| `relay_token`, `relay_subdomain`, `relay_tunnel_address`, `relay_address`, `relay_public_key`, `relay_endpoint` | First remote access enable (relay registration) |
+| `custom_domain`, `custom_domain_status` (`none`, `pending`, `live`, `failed`) | Custom domain save in Box Settings |
+
+Remote access needs the relay URL in `site_config.json`:
+
+```bash
+bench --site <your-site> set-config frappe_box_relay_url https://relay.example.com
+```
+
+The app calls `POST {frappe_box_relay_url}/register` to register the box's WireGuard public key and `POST {frappe_box_relay_url}/domains` (with the relay token) to set or clear a custom domain. Registration is stored and reused, so turning remote access off and on again does not re-register.
+
+## API
+
+All methods live in `frappe_box_app.api` and are called as `/api/method/frappe_box_app.api.<name>`.
+
+| Method | Access | Purpose |
+|---|---|---|
+| `ping` | Guest, `GET` | Health check with `box_name` and `provisioning_complete` |
+| `pair` | Guest, `POST` | Verify the `Administrator` password, store `box_name` and `serial_number`, return `api_key` and `api_secret` |
+| `box_info` | Logged in | Box identity, provisioning state, `provisioned_on`, and IP address |
+| `system_stats` | Logged in | CPU temperature, memory, and storage usage |
+| `list_wifi_networks` | Logged in | Saved networks and the connected SSID |
+| `add_wifi_network` | Logged in | Save a network (`ssid`, `password`) |
+| `remove_wifi_network` | Logged in | Forget a network (`ssid`) |
+| `remote_access_status` | Logged in | Tunnel state, relay subdomain, custom domain and its status |
+| `set_remote_access_enabled` | Logged in | Turn the relay tunnel on or off (`enabled`) |
+| `set_remote_access_custom_domain` | Logged in | Set or clear the custom domain (`domain`) |
+
+`pair` has no session to rely on, so the box's nginx is expected to allow it only from loopback. Pairing is idempotent: calling it again returns the existing API key and secret instead of rotating them.
+
+## Project Layout
+
+```text
+frappe_box_app/
+├── api.py                  # Whitelisted endpoints (thin)
+├── api_keys.py             # Idempotent API key/secret issuing
+├── box_cli.py              # sudo wrapper for device helpers
+├── box_identity.py         # Stores box name and serial number
+├── box_info.py             # IP address lookup
+├── relay_client.py         # HTTP client for the remote access relay
+├── remote_access.py        # Tunnel enable/disable/status and custom domain
+├── setup.py                # setup_wizard_success hook
+├── system_stats.py         # CPU temperature, memory, storage
+├── wifi_networks.py        # Saved networks and connected SSID
+├── frappe_box/
+│   ├── doctype/frappe_box_settings/
+│   ├── page/box_dashboard/
+│   ├── page/box_settings/
+│   └── sidebar/frappe_box/
+├── public/css/box_pages.bundle.css
+└── tests/
+```
+
+## Development
+
+<details>
+<summary>Development setup and checks</summary>
+
+Enable pre-commit for formatting and linting (ruff, eslint, prettier, and standard file checks):
 
 ```bash
 cd apps/frappe_box_app
 pre-commit install
 ```
 
-Pre-commit is configured to use the following tools for checking and formatting your code:
+Run the tests on a site with tests enabled:
 
-- ruff
-- eslint
-- prettier
-- pyupgrade
-### CI
+```bash
+bench --site <your-site> set-config allow_tests true
+bench --site <your-site> run-tests --app frappe_box_app
+```
 
-This app can use GitHub Actions for CI. The following workflows are configured:
+Tests mock the device helpers and the relay, so they run on any machine.
 
-- CI: Installs this app and runs unit tests on every push to `develop` branch.
-- Linters: Runs [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) and [pip-audit](https://pypi.org/project/pip-audit/) on every pull request.
+</details>
 
+## CI
 
-### License
+- **CI** (`.github/workflows/ci.yml`): installs the app on a fresh bench with MariaDB 11.8 and Redis, then runs the unit tests on pushes to `develop` and on pull requests.
+- **Linters** (`.github/workflows/linter.yml`): runs pre-commit and [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) on pull requests, and [pip-audit](https://pypi.org/project/pip-audit/) for vulnerable dependencies.
 
-mit
+## License
+
+MIT. See [license.txt](license.txt).
