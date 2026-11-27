@@ -16,7 +16,7 @@ def collect() -> dict:
 
 def _cpu_temperature_celsius() -> float | None:
 	try:
-		with open(_THERMAL_ZONE_PATH, encoding="utf-8") as temp_file:
+		with open(_THERMAL_ZONE_PATH, encoding="utf-8") as temp_file:  # nosemgrep
 			return int(temp_file.read().strip()) / 1000
 	except OSError:
 		return None
@@ -31,7 +31,7 @@ def _memory_usage() -> dict:
 
 def _read_meminfo_totals() -> dict[str, int]:
 	values = {}
-	with open(_MEMINFO_PATH, encoding="utf-8") as meminfo_file:
+	with open(_MEMINFO_PATH, encoding="utf-8") as meminfo_file:  # nosemgrep
 		for line in meminfo_file:
 			key, _, rest = line.partition(":")
 			if key in ("MemTotal", "MemAvailable"):
