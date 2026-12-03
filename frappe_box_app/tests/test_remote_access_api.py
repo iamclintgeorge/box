@@ -1,18 +1,18 @@
 import json
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
 from frappe_box_app.api import (
 	remote_access_status,
-	set_remote_access_custom_domain,
 	set_remote_access_enabled,
 )
 
 _CLI_PATH = "/usr/local/bin/frappe-box-remote-access"
 _BOX_PUBLIC_KEY = "Ym94LXB1YmxpYy1rZXktZm9yLXRlc3RzLW9ubHktMTI="
+_RELAY_URL = "https://relay.example.com"
 _REGISTRATION = {
 	"token": "sekret",
 	"subdomain": "frappebox-1234.example.com",
@@ -49,6 +49,18 @@ def _patch_cli(**kwargs):
 	return patch("frappe_box_app.remote_access.subprocess.run", side_effect=_fake_cli(**kwargs))
 
 
+def _patch_relay_url():
+	return patch("frappe_box_app.remote_access.relay_client.base_url", return_value=_RELAY_URL)
+
+
+def _patch_pilot(attached=("test_site",)):
+	"""Frappe's PilotClient, answering the site's domain list."""
+	client = MagicMock()
+	client.site_path.side_effect = lambda path: f"sites/test_site/{path}"
+	client.get.return_value = {"domains": [{"domain": domain} for domain in attached]}
+	return patch("frappe.integrations.frappe_providers.cloud_settings.PilotClient", return_value=client), client
+
+
 def _seed_registration():
 	frappe.db.set_single_value("Frappe Box Settings", "relay_token", "sekret")
 	frappe.db.set_single_value("Frappe Box Settings", "relay_subdomain", _REGISTRATION["subdomain"])
@@ -66,12 +78,12 @@ class TestRemoteAccessStatus(IntegrationTestCase):
 		with _patch_cli(enabled=False):
 			self.assertIsNone(remote_access_status()["subdomain"])
 
-	def test_includes_custom_domain_fields(self):
+	def test_points_to_pilot_for_custom_domains(self):
 		with _patch_cli():
 			result = remote_access_status()
 
-		self.assertIsNone(result["custom_domain"])
-		self.assertEqual(result["custom_domain_status"], "none")
+		self.assertEqual(result["domains_url"], f"http://pilot.local/sites/{frappe.local.site}/settings")
+		self.assertNotIn("custom_domain", result)
 
 	def test_guest_requests_are_rejected(self):
 		_assert_guest_rejected(self, remote_access_status)
@@ -79,11 +91,17 @@ class TestRemoteAccessStatus(IntegrationTestCase):
 
 class TestSetRemoteAccessEnabled(IntegrationTestCase):
 	def test_first_enable_registers_the_box_public_key_and_brings_up_the_tunnel(self):
+		# Other tests seed a registration, and single values outlive a test.
+		frappe.db.set_single_value("Frappe Box Settings", "relay_token", "")
+		frappe.db.set_single_value("Frappe Box Settings", "relay_tunnel_address", "")
+		pilot_patch, _client = _patch_pilot()
 		with (
 			patch(
 				"frappe_box_app.remote_access.relay_client.register", return_value=_REGISTRATION
 			) as mock_register,
 			_patch_cli() as mock_run,
+			_patch_relay_url(),
+			pilot_patch,
 		):
 			result = set_remote_access_enabled(True)
 
@@ -98,6 +116,10 @@ class TestSetRemoteAccessEnabled(IntegrationTestCase):
 				"10.88.0.1",
 				_REGISTRATION["relay_public_key"],
 				"relay.example.com:51820",
+				# For Pilot's domain provider: relay URL, token, the relay's zone.
+				_RELAY_URL,
+				"sekret",
+				"*.example.com",
 			],
 			check=True,
 			capture_output=True,
@@ -113,10 +135,28 @@ class TestSetRemoteAccessEnabled(IntegrationTestCase):
 		with (
 			patch("frappe_box_app.remote_access.relay_client.register") as mock_register,
 			_patch_cli(),
+			_patch_relay_url(),
+			_patch_pilot()[0],
 		):
 			set_remote_access_enabled(True)
 
 		mock_register.assert_not_called()
+
+	def test_enable_adds_the_relay_subdomain_to_the_site_in_pilot(self):
+		_seed_registration()
+		pilot_patch, client = _patch_pilot(attached=("test_site",))
+		with _patch_cli(), _patch_relay_url(), pilot_patch:
+			set_remote_access_enabled(True)
+
+		client.post.assert_called_once_with("sites/test_site/domains", {"domain": _REGISTRATION["subdomain"]})
+
+	def test_enable_leaves_an_attached_relay_subdomain_alone(self):
+		_seed_registration()
+		pilot_patch, client = _patch_pilot(attached=("test_site", _REGISTRATION["subdomain"]))
+		with _patch_cli(), _patch_relay_url(), pilot_patch:
+			set_remote_access_enabled(True)
+
+		client.post.assert_not_called()
 
 	def test_false_invokes_disable(self):
 		with _patch_cli(enabled=False) as mock_run:
@@ -142,44 +182,3 @@ class TestSetRemoteAccessEnabled(IntegrationTestCase):
 
 	def test_guest_requests_are_rejected(self):
 		_assert_guest_rejected(self, set_remote_access_enabled)
-
-
-class TestSetRemoteAccessCustomDomain(IntegrationTestCase):
-	def test_valid_domain_is_sent_to_the_relay_with_the_box_token(self):
-		_seed_registration()
-		with (
-			patch(
-				"frappe_box_app.remote_access.relay_client.set_custom_domain",
-				return_value={"status": "pending"},
-			) as mock_set_domain,
-			_patch_cli(),
-		):
-			result = set_remote_access_custom_domain("box.example.com")
-
-		mock_set_domain.assert_called_once_with("sekret", "box.example.com")
-		self.assertEqual(result["custom_domain"], "box.example.com")
-		self.assertEqual(result["custom_domain_status"], "pending")
-
-	def test_invalid_domain_is_rejected(self):
-		with self.assertRaises(frappe.ValidationError):
-			set_remote_access_custom_domain("not a domain")
-
-	def test_clearing_the_domain_also_clears_it_on_the_relay(self):
-		_seed_registration()
-		frappe.db.set_single_value("Frappe Box Settings", "custom_domain", "box.example.com")
-		frappe.db.set_single_value("Frappe Box Settings", "custom_domain_status", "live")
-		with (
-			patch(
-				"frappe_box_app.remote_access.relay_client.set_custom_domain",
-				return_value={"status": "none"},
-			) as mock_set_domain,
-			_patch_cli(),
-		):
-			result = set_remote_access_custom_domain(None)
-
-		mock_set_domain.assert_called_once_with("sekret", None)
-		self.assertFalse(result["custom_domain"])
-		self.assertEqual(result["custom_domain_status"], "none")
-
-	def test_guest_requests_are_rejected(self):
-		_assert_guest_rejected(self, set_remote_access_custom_domain)

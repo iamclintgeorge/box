@@ -13,9 +13,7 @@
   "relay_tunnel_address",
   "relay_address",
   "relay_public_key",
-  "relay_endpoint",
-  "custom_domain",
-  "custom_domain_status"
+  "relay_endpoint"
  ],
  "fields": [
   {
@@ -76,25 +74,11 @@
    "fieldtype": "Data",
    "label": "Relay Endpoint",
    "read_only": 1
-  },
-  {
-   "description": "Customer-set domain (Phase 14), CNAMEd to relay_subdomain. Cleared to unset.",
-   "fieldname": "custom_domain",
-   "fieldtype": "Data",
-   "label": "Custom Domain"
-  },
-  {
-   "default": "none",
-   "fieldname": "custom_domain_status",
-   "fieldtype": "Select",
-   "label": "Custom Domain Status",
-   "options": "none\npending\nlive\nfailed",
-   "read_only": 1
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-13 00:00:00.000000",
+ "modified": "2026-12-02 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Box",
  "name": "Frappe Box Settings",

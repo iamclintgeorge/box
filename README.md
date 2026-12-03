@@ -24,7 +24,7 @@ Frappe Box (v0.1) is the Frappe app that runs on a Frappe Box device. It pairs t
 - **Box Dashboard**: box name, provisioning status, and live CPU temperature, memory, and storage readings that refresh every 5 seconds
 - **Box Settings**: box identity (name, serial number, IP address, ready-to-copy SSH command), saved Wi-Fi networks, and remote access
 - **Wi-Fi management**: list saved networks, see which one is connected, add a network, or forget one
-- **Remote access**: reach the box from anywhere through an encrypted relay, with an optional custom domain (CNAME) and verification status
+- **Remote access**: reach the box from anywhere through an encrypted relay. Custom domains are added in Pilot
 - **Pairing**: a loopback-only endpoint that records the box identity and issues API credentials for the `Administrator` user
 - **Provisioning tracking**: completing the Frappe setup wizard marks the box provisioned and stamps `provisioned_on` exactly once
 
@@ -59,7 +59,7 @@ Open Desk and pick **Frappe Box** from the apps screen, or go straight to a page
 | Page | Route | Purpose |
 |---|---|---|
 | Box Dashboard | `/desk/frappe-box/box-dashboard` | Box name, provisioning badge, live system readings |
-| Box Settings | `/desk/frappe-box/box-settings` | Box identity, Wi-Fi networks, remote access, custom domain |
+| Box Settings | `/desk/frappe-box/box-settings` | Box identity, Wi-Fi networks, remote access, a link to Pilot's domain settings |
 
 For a local site such as `site2.localhost`, the dashboard is at <http://site2.localhost:8000/desk/frappe-box/box-dashboard>.
 
@@ -72,7 +72,6 @@ Box state lives in the **Frappe Box Settings** single DocType:
 | `box_name`, `serial_number` | `pair` |
 | `provisioning_complete`, `provisioned_on` | Setup wizard completion (`setup_wizard_success` hook) |
 | `relay_token`, `relay_subdomain`, `relay_tunnel_address`, `relay_address`, `relay_public_key`, `relay_endpoint` | First remote access enable (relay registration) |
-| `custom_domain`, `custom_domain_status` (`none`, `pending`, `live`, `failed`) | Custom domain save in Box Settings |
 
 Remote access needs the relay URL in `site_config.json`:
 
@@ -80,7 +79,18 @@ Remote access needs the relay URL in `site_config.json`:
 bench --site <your-site> set-config frappe_box_relay_url https://relay.example.com
 ```
 
-The app calls `POST {frappe_box_relay_url}/register` to register the box's WireGuard public key and `POST {frappe_box_relay_url}/domains` (with the relay token) to set or clear a custom domain. Registration is stored and reused, so turning remote access off and on again does not re-register.
+The app calls `POST {frappe_box_relay_url}/register` to register the box's WireGuard public key. Registration is stored and reused, so turning remote access off and on again does not re-register.
+
+Turning remote access on also hands the relay URL and the box's relay token to the box image (`frappe-box-remote-access enable`), for Pilot's domain provider (`bench-domain-provider`).
+
+### Custom domains
+
+The app does not manage custom domains. Pilot does, as on Frappe Cloud:
+
+1. Add the domain in Pilot: Site → Settings → Domains (`remote_access_status` returns the link as `domains_url`).
+2. Pilot shows the DNS records from the relay: a CNAME to the box's relay subdomain (or an A record to the relay for an apex domain), plus a TXT record at `_frappe-box.<domain>` that proves the domain is meant for this box.
+3. Once DNS is set, Pilot registers the domain with the relay, which checks the records and routes the domain to the box.
+4. TLS passes through the relay. The box holds the certificate, which Pilot issues with Let's Encrypt.
 
 ## API
 
@@ -95,9 +105,8 @@ All methods live in `frappe_box_app.api` and are called as `/api/method/frappe_b
 | `list_wifi_networks` | Logged in | Saved networks and the connected SSID |
 | `add_wifi_network` | Logged in | Save a network (`ssid`, `password`) |
 | `remove_wifi_network` | Logged in | Forget a network (`ssid`) |
-| `remote_access_status` | Logged in | Tunnel state, relay subdomain, custom domain and its status |
+| `remote_access_status` | Logged in | Tunnel state, relay subdomain, and `domains_url` (Pilot's domain settings for the site) |
 | `set_remote_access_enabled` | Logged in | Turn the relay tunnel on or off (`enabled`) |
-| `set_remote_access_custom_domain` | Logged in | Set or clear the custom domain (`domain`) |
 
 `pair` has no session to rely on, so the box's nginx is expected to allow it only from loopback. Pairing is idempotent: calling it again returns the existing API key and secret instead of rotating them.
 
@@ -111,7 +120,7 @@ frappe_box_app/
 ├── box_identity.py         # Stores box name and serial number
 ├── box_info.py             # IP address lookup
 ├── relay_client.py         # HTTP client for the remote access relay
-├── remote_access.py        # Tunnel enable/disable/status and custom domain
+├── remote_access.py        # Tunnel enable/disable/status
 ├── setup.py                # setup_wizard_success hook
 ├── system_stats.py         # CPU temperature, memory, storage
 ├── wifi_networks.py        # Saved networks and connected SSID

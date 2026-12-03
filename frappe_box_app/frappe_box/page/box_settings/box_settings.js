@@ -82,10 +82,6 @@
 				.on("click", () =>
 					this.update_remote("set_remote_access_enabled", { enabled: !status.enabled })
 				);
-			this.$remote.find(".fb-save-domain").on("click", () => {
-				const domain = this.$remote.find(".fb-input").val().trim();
-				this.update_remote("set_remote_access_custom_domain", { domain: domain || null });
-			});
 		}
 
 		async update_remote(method, args) {
@@ -188,22 +184,16 @@
 			: __("Off. Your box is only reachable on its own network.");
 	}
 
+	// Custom domains live in Pilot (Site → Settings → Domains), which shows
+	// the DNS records to set and gets the certificate, as on Frappe Cloud.
 	function custom_domain_row(status) {
-		const domain_badge = {
-			pending: badge_html(__("Verifying"), "amber"),
-			live: badge_html(__("Live"), "green"),
-			failed: badge_html(__("Couldn't verify")),
-		}[status.custom_domain_status];
-		const title = `${__("Custom domain")}${domain_badge || ""}`;
-		const control = `
-			<input class="fb-input" aria-label="${__(
-				"Custom domain"
-			)}" placeholder="box.example.com" value="${esc(status.custom_domain || "")}">
-			<button class="fb-btn fb-save-domain">${__("Save")}</button>`;
+		const control = `<a class="fb-btn" href="${esc(
+			status.domains_url
+		)}" target="_blank" rel="noopener">${__("Manage domains")}</a>`;
 		return row(
-			title,
+			__("Custom domains"),
 			control,
-			__("Add a CNAME record pointing to {0}.", [esc(status.subdomain)])
+			__("Add your own domain in Pilot. It shows the DNS records to set.")
 		);
 	}
 
