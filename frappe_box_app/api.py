@@ -88,12 +88,6 @@ def set_remote_access_enabled(enabled: bool):
 
 
 @frappe.whitelist()
-def set_remote_access_custom_domain(domain: str | None = None):
-	frappe.only_for(_BOX_ADMIN_ROLE)
-	return remote_access_module.set_custom_domain(domain or None)
-
-
-@frappe.whitelist()
 def box_info():
 	settings = frappe.get_single("Frappe Box Settings")
 	return {

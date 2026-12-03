@@ -1,7 +1,14 @@
+"""Remote Access: this box's WireGuard tunnel to the relay.
+
+Custom domains are not managed here. Pilot manages them (Site → Settings →
+Domains), through the box's domain provider (`bench-domain-provider` in the
+box image), the way Frappe Cloud does. `enable` passes the relay's URL and
+this box's token down to the image for that provider.
+"""
+
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 
 import frappe
@@ -9,9 +16,8 @@ import frappe
 from frappe_box_app import box_cli, relay_client
 
 _CLI_PATH = "/usr/local/bin/frappe-box-remote-access"
-_HOSTNAME_RE = re.compile(
-	r"^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
-)
+# Pilot's Admin on the box's LAN (nginx's pilot.local in the box image).
+_PILOT_ADMIN_URL = "http://pilot.local"
 _REGISTRATION_FIELDS = {
 	"subdomain": "relay_subdomain",
 	"address": "relay_tunnel_address",
@@ -29,8 +35,26 @@ def enable() -> dict:
 		registration["relay_address"],
 		registration["relay_public_key"],
 		registration["endpoint"],
+		relay_client.base_url(),
+		registration["token"],
+		_wildcard_domain(registration["subdomain"]),
 	)
+	_attach_relay_subdomain(registration["subdomain"])
 	return status()
+
+
+def _attach_relay_subdomain(subdomain: str) -> None:
+	"""Adds the box's relay name to the site in Pilot, as Frappe Cloud's
+	in-app Cloud Settings adds a domain (Frappe's PilotClient, with the site's
+	own Pilot token). Pilot registers it through the domain provider (the
+	relay ends its TLS) and writes the nginx server that relayed requests for
+	it reach. Idempotent: an attached name is left alone."""
+	from frappe.integrations.frappe_providers.cloud_settings import PilotClient
+
+	client = PilotClient()
+	attached = {row["domain"] for row in client.get(client.site_path("domains")).get("domains", [])}
+	if subdomain not in attached:
+		client.post(client.site_path("domains"), {"domain": subdomain})
 
 
 def disable() -> None:
@@ -43,28 +67,15 @@ def status() -> dict:
 	return {
 		"enabled": tunnel["enabled"],
 		"subdomain": settings.relay_subdomain if tunnel["enabled"] else None,
-		"custom_domain": settings.custom_domain,
-		"custom_domain_status": settings.custom_domain_status or "none",
+		# Where custom domains are added: Pilot's domain settings for this site.
+		"domains_url": f"{_PILOT_ADMIN_URL}/sites/{frappe.local.site}/settings",
 	}
 
 
-def set_custom_domain(domain: str | None) -> dict:
-	if domain and not _HOSTNAME_RE.match(domain):
-		frappe.throw(f"'{domain}' doesn't look like a valid domain name.")
-	if domain:
-		result = relay_client.set_custom_domain(_relay_registration()["token"], domain)
-	else:
-		result = _clear_custom_domain_on_relay()
-	frappe.db.set_single_value("Frappe Box Settings", "custom_domain", domain or "")
-	frappe.db.set_single_value("Frappe Box Settings", "custom_domain_status", result["status"])
-	return status()
-
-
-def _clear_custom_domain_on_relay() -> dict:
-	settings = frappe.get_single("Frappe Box Settings")
-	if settings.custom_domain and settings.relay_token:
-		return relay_client.set_custom_domain(settings.get_password("relay_token"), None)
-	return {"status": "none"}
+def _wildcard_domain(subdomain: str) -> str:
+	"""`*.box.example.com` for `frappebox-1234.box.example.com`: the relay's
+	zone, under which Pilot may name sites without DNS records."""
+	return "*." + subdomain.split(".", 1)[1]
 
 
 def _relay_registration() -> dict:

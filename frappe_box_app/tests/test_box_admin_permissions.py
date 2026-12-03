@@ -8,7 +8,6 @@ from frappe_box_app.api import (
 	list_wifi_networks,
 	remote_access_status,
 	remove_wifi_network,
-	set_remote_access_custom_domain,
 	set_remote_access_enabled,
 )
 
@@ -23,7 +22,6 @@ class TestBoxSettingsNeedAnAdmin(IntegrationTestCase):
 			"remove_wifi_network": lambda: remove_wifi_network("Home"),
 			"remote_access_status": lambda: remote_access_status(),
 			"set_remote_access_enabled": lambda: set_remote_access_enabled(True),
-			"set_remote_access_custom_domain": lambda: set_remote_access_custom_domain("box.example.com"),
 		}
 		# A logged-in desk user without System Manager. The box's CLI must
 		# never be reached.
