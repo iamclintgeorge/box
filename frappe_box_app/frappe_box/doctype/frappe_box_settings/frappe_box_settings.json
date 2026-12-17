@@ -13,7 +13,9 @@
   "relay_tunnel_address",
   "relay_address",
   "relay_public_key",
-  "relay_endpoint"
+  "relay_endpoint",
+  "storage_email_alerts",
+  "storage_alerted_problems"
  ],
  "fields": [
   {
@@ -74,11 +76,26 @@
    "fieldtype": "Data",
    "label": "Relay Endpoint",
    "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Email critical storage problems (failing disk, degraded pool) to System Managers. Needs an outgoing Email Account.",
+   "fieldname": "storage_email_alerts",
+   "fieldtype": "Check",
+   "label": "Email Storage Alerts"
+  },
+  {
+   "description": "Storage problems already notified, so each alerts once until it clears.",
+   "fieldname": "storage_alerted_problems",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Storage Alerted Problems",
+   "read_only": 1
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-02 00:00:00.000000",
+ "modified": "2026-12-17 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Box",
  "name": "Frappe Box Settings",

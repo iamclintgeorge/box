@@ -16,9 +16,18 @@
 			this.$box = $("<section></section>").appendTo($content);
 			this.$wifi = $("<section></section>").appendTo($content);
 			this.$remote = $("<section></section>").appendTo($content);
+			this.$storage = $("<section></section>").appendTo($content);
 			this.load_box();
 			this.load_wifi();
 			this.load_remote();
+			this.load_storage();
+		}
+
+		load_storage() {
+			const ui = { section, row, skeleton_rows, retry_html, badge_html, esc, call };
+			frappe.require("box_storage.bundle.js", () =>
+				new frappe_box.StorageSection(this.$storage, ui).load()
+			);
 		}
 
 		async load_box() {
