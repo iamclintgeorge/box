@@ -195,6 +195,11 @@
 	color: var(--ink-amber-6);
 }
 
+.fb-badge--red {
+	background: var(--surface-red-2);
+	color: var(--ink-red-6);
+}
+
 .fb-code {
 	padding: 4px 8px;
 	border-radius: 6px;
@@ -258,6 +263,11 @@
 	border: 0;
 	border-radius: 999px;
 	background: var(--surface-gray-4);
+}
+
+.fb-switch[disabled] {
+	opacity: 0.5;
+	cursor: not-allowed;
 }
 
 .fb-switch::after {
