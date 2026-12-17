@@ -184,8 +184,6 @@
 			: __("Off. Your box is only reachable on its own network.");
 	}
 
-	// Custom domains live in Pilot (Site → Settings → Domains), which shows
-	// the DNS records to set and gets the certificate, as on Frappe Cloud.
 	function custom_domain_row(status) {
 		const control = `<a class="fb-btn" href="${esc(
 			status.domains_url

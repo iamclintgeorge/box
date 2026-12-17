@@ -5,7 +5,6 @@ from frappe.utils.password import get_decrypted_password, set_encrypted_password
 
 
 def get_or_create(user: str) -> dict:
-	"""Idempotent so re-pairing never revokes an issued key; writes fields directly to skip User save side effects."""
 	api_key = frappe.db.get_value("User", user, "api_key")
 	if not api_key:
 		api_key = frappe.generate_hash(length=15)

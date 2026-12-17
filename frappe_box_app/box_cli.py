@@ -7,7 +7,7 @@ from frappe import _
 
 
 class BoxServiceUnavailable(frappe.ValidationError):
-	"""A ValidationError so Desk shows it inline instead of a traceback dialog."""
+	pass
 
 
 def run(cli_path: str, *args: str) -> subprocess.CompletedProcess:

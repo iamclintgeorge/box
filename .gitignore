@@ -23,8 +23,16 @@ wheels/
 tags
 MANIFEST
 
+# Secrets
+*.key
+*.pem
+*.p12
+site_config.json
+common_site_config.json
+
 # Environments
 .env
+.env.*
 .venv
 env/
 venv/
@@ -55,3 +63,4 @@ jspm_packages/
 .aider*
 CLAUDE.md
 specs/
+issues.md
