@@ -5,6 +5,7 @@ from frappe.utils.password import check_password
 from frappe_box_app import api_keys, box_identity, wifi_networks
 from frappe_box_app import box_info as box_info_module
 from frappe_box_app import remote_access as remote_access_module
+from frappe_box_app import storage as storage_module
 from frappe_box_app import system_stats as system_stats_module
 
 
@@ -76,6 +77,18 @@ def set_remote_access_enabled(enabled: bool):
 		return remote_access_module.enable()
 	remote_access_module.disable()
 	return remote_access_module.status()
+
+
+@frappe.whitelist()
+def storage_overview():
+	frappe.only_for(_BOX_ADMIN_ROLE)
+	return storage_module.overview()
+
+
+@frappe.whitelist(methods=["POST"])
+def set_storage_email_alerts(enabled: bool):
+	frappe.only_for(_BOX_ADMIN_ROLE)
+	return storage_module.set_email_alerts(enabled)
 
 
 @frappe.whitelist()
