@@ -54,7 +54,6 @@ def _patch_relay_url():
 
 
 def _patch_pilot(attached=("test_site",)):
-	"""Frappe's PilotClient, answering the site's domain list."""
 	client = MagicMock()
 	client.site_path.side_effect = lambda path: f"sites/test_site/{path}"
 	client.get.return_value = {"domains": [{"domain": domain} for domain in attached]}
@@ -91,7 +90,6 @@ class TestRemoteAccessStatus(IntegrationTestCase):
 
 class TestSetRemoteAccessEnabled(IntegrationTestCase):
 	def test_first_enable_registers_the_box_public_key_and_brings_up_the_tunnel(self):
-		# Other tests seed a registration, and single values outlive a test.
 		frappe.db.set_single_value("Frappe Box Settings", "relay_token", "")
 		frappe.db.set_single_value("Frappe Box Settings", "relay_tunnel_address", "")
 		pilot_patch, _client = _patch_pilot()
@@ -116,7 +114,6 @@ class TestSetRemoteAccessEnabled(IntegrationTestCase):
 				"10.88.0.1",
 				_REGISTRATION["relay_public_key"],
 				"relay.example.com:51820",
-				# For Pilot's domain provider: relay URL, token, the relay's zone.
 				_RELAY_URL,
 				"sekret",
 				"*.example.com",
@@ -168,7 +165,6 @@ class TestSetRemoteAccessEnabled(IntegrationTestCase):
 		)
 
 	def test_string_booleans_from_desk_are_understood(self):
-		# frappe.call sends JS booleans as "true"/"false"; cint("true") is 0.
 		with (
 			patch("frappe_box_app.api.remote_access_module.enable") as mock_enable,
 			patch("frappe_box_app.api.remote_access_module.disable") as mock_disable,

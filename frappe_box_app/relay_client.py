@@ -6,7 +6,6 @@ from frappe import _
 
 
 def register(public_key: str) -> dict:
-	"""The relay is idempotent per key, so retrying is safe."""
 	return _post("/register", {"box_name": _box_name(), "public_key": public_key})
 
 
